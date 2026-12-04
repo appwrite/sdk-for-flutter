@@ -1,5 +1,10 @@
 # Change Log
 
+## 29.0.0
+
+* Breaking: Replaced `userId` with `tokenId` on `createSession` and `updateRecoveryOTP`; pass the token's `$id`
+* Updated: Token creation docs no longer say the response reveals an existing account's ID
+
 ## 28.6.1
 
 * Fixed: file and video examples no longer render non-image responses with `Image.memory`
