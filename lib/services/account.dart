@@ -1607,9 +1607,10 @@ class Account extends Service {
   /// Use this endpoint to complete the user password recovery process using the
   /// 6-digit code that was emailed by
   /// [createRecoveryOTP](https://appwrite.io/docs/references/cloud/client-web/account#createRecoveryOTP).
-  /// Pass the **userId** of the user along with the **secret** code from the
-  /// email and the new **password** to set. If confirmed, this route will return
-  /// a 200 status code, the code is consumed and the user's password is updated.
+  /// Pass the token's `$id` that createRecoveryOTP returned as **tokenId**,
+  /// along with the **secret** code from the email and the new **password** to
+  /// set. If confirmed, this route will return a 200 status code, the code is
+  /// consumed and the user's password is updated.
   ///
   /// The new password must satisfy the project's enabled password policies,
   /// including custom deny lists. Dictionary entries match the entire password
@@ -1619,14 +1620,14 @@ class Account extends Service {
   /// gap for profile-based checks. A rejected password leaves the existing
   /// credentials unchanged and the recovery token usable.
   Future<models.Token> updateRecoveryOTP({
-    required String userId,
+    required String tokenId,
     required String secret,
     required String password,
   }) async {
     final String apiPath = '/account/recovery/otp';
 
     final Map<String, dynamic> apiParams = {
-      'userId': userId,
+      'tokenId': tokenId,
       'secret': secret,
       'password': password,
     };
@@ -1880,9 +1881,12 @@ class Account extends Service {
     return models.Session.fromMap(res.data);
   }
 
-  /// Use this endpoint to create a session from token. Provide the **userId**
-  /// and **secret** parameters from the successful response of authentication
-  /// flows initiated by token creation. For example, magic URL and phone login.
+  /// Use this endpoint to create a session from token. Provide the **tokenId**
+  /// and **secret** parameters from authentication flows initiated by token
+  /// creation: the token's `$id` from email and phone token creation, or the
+  /// `tokenId` and `secret` query parameters a magic URL or OAuth2 token
+  /// redirect adds. A secret only works with its own token. **tokenId** replaces
+  /// the earlier **userId** parameter, which the API still accepts in its place.
   @Deprecated(
     'This API has been deprecated since 1.6.0. Please use `Account.createSession` instead.',
   )
@@ -1974,9 +1978,12 @@ class Account extends Service {
     return client.webAuth(url, callbackUrlScheme: success);
   }
 
-  /// Use this endpoint to create a session from token. Provide the **userId**
-  /// and **secret** parameters from the successful response of authentication
-  /// flows initiated by token creation. For example, magic URL and phone login.
+  /// Use this endpoint to create a session from token. Provide the **tokenId**
+  /// and **secret** parameters from authentication flows initiated by token
+  /// creation: the token's `$id` from email and phone token creation, or the
+  /// `tokenId` and `secret` query parameters a magic URL or OAuth2 token
+  /// redirect adds. A secret only works with its own token. **tokenId** replaces
+  /// the earlier **userId** parameter, which the API still accepts in its place.
   @Deprecated(
     'This API has been deprecated since 1.6.0. Please use `Account.createSession` instead.',
   )
@@ -2007,17 +2014,20 @@ class Account extends Service {
     return models.Session.fromMap(res.data);
   }
 
-  /// Use this endpoint to create a session from token. Provide the **userId**
-  /// and **secret** parameters from the successful response of authentication
-  /// flows initiated by token creation. For example, magic URL and phone login.
+  /// Use this endpoint to create a session from token. Provide the **tokenId**
+  /// and **secret** parameters from authentication flows initiated by token
+  /// creation: the token's `$id` from email and phone token creation, or the
+  /// `tokenId` and `secret` query parameters a magic URL or OAuth2 token
+  /// redirect adds. A secret only works with its own token. **tokenId** replaces
+  /// the earlier **userId** parameter, which the API still accepts in its place.
   Future<models.Session> createSession({
-    required String userId,
+    required String tokenId,
     required String secret,
   }) async {
     final String apiPath = '/account/sessions/token';
 
     final Map<String, dynamic> apiParams = {
-      'userId': userId,
+      'tokenId': tokenId,
       'secret': secret,
     };
 
@@ -2288,10 +2298,11 @@ class Account extends Service {
 
   /// Sends the user an email with a secret key for creating a session. If the
   /// email address has never been used, a **new account is created** using the
-  /// provided `userId`. Otherwise, if the email address is already attached to
-  /// an account, the **user ID is ignored**. Then, the user will receive an
-  /// email with the one-time password. Use the returned user ID and secret and
-  /// submit a request to the [POST
+  /// provided `userId`, or a random ID when it is omitted. Otherwise, the
+  /// existing account keeps its own ID, and the response doesn't reveal whether
+  /// the address has an account. Then, the user will receive an email with the
+  /// one-time password. Pass the returned token's `$id` as **tokenId**, with the
+  /// secret, in a request to the [POST
   /// /v1/account/sessions/token](https://appwrite.io/docs/references/cloud/client-web/account#createSession)
   /// endpoint to complete the login process. The secret sent to the user's email
   /// is valid for 15 minutes.
@@ -2329,11 +2340,13 @@ class Account extends Service {
   }
 
   /// Sends the user an email with a secret key for creating a session. If the
-  /// provided user ID has not been registered, a new user will be created. When
-  /// the user clicks the link in the email, the user is redirected back to the
-  /// URL you provided with the secret key and userId values attached to the URL
-  /// query string. Use the query string parameters to submit a request to the
-  /// [POST
+  /// email address has never been used, a new user is created with the provided
+  /// `userId`, or a random ID when it is omitted. Otherwise, the existing
+  /// account keeps its own ID, and the response doesn't reveal whether the
+  /// address has an account. When the user clicks the link in the email, the
+  /// user is redirected back to the URL you provided with the `tokenId` and
+  /// `secret` values attached to the URL query string. Pass them as **tokenId**
+  /// and **secret** to submit a request to the [POST
   /// /v1/account/sessions/token](https://appwrite.io/docs/references/cloud/client-web/account#createSession)
   /// endpoint to complete the login process. The link sent to the user's email
   /// address is valid for 1 hour.
@@ -2501,8 +2514,11 @@ class Account extends Service {
   }
 
   /// Sends the user an SMS with a secret key for creating a session. If the
-  /// provided user ID has not be registered, a new user will be created. Use the
-  /// returned user ID and secret and submit a request to the [POST
+  /// phone number has never been used, a new user is created with the provided
+  /// `userId`, or a random ID when it is omitted. Otherwise, the existing
+  /// account keeps its own ID, and the response doesn't reveal whether the
+  /// number has an account. Pass the returned token's `$id` as **tokenId**, with
+  /// the secret, in a request to the [POST
   /// /v1/account/sessions/token](https://appwrite.io/docs/references/cloud/client-web/account#createSession)
   /// endpoint to complete the login process. The secret sent to the user's phone
   /// is valid for 15 minutes.
