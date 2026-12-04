@@ -9,7 +9,7 @@ Client client = Client()
 Account account = Account(client);
 
 models.Token result = await account.updateRecoveryOTP(
-    userId: '<USER_ID>',
+    tokenId: '<TOKEN_ID>',
     secret: '<SECRET>',
     password: 'password',
 );
