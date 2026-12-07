@@ -2020,7 +2020,7 @@ void main() {
       ).thenAnswer((_) async => Response(data: data));
 
       final response = await account.updateRecoveryOTP(
-        userId: "<USER_ID>",
+        tokenId: "<TOKEN_ID>",
         secret: "<SECRET>",
         password: "password",
       );
@@ -2034,7 +2034,7 @@ void main() {
         ),
       ).captured.single;
       expect(params, {
-        "userId": "<USER_ID>",
+        "tokenId": "<TOKEN_ID>",
         "secret": "<SECRET>",
         "password": "password",
       });
@@ -2560,7 +2560,7 @@ void main() {
       ).thenAnswer((_) async => Response(data: data));
 
       final response = await account.createSession(
-        userId: "<USER_ID>",
+        tokenId: "<TOKEN_ID>",
         secret: "<SECRET>",
       );
       final Map<String, dynamic> params = verify(
@@ -2573,7 +2573,7 @@ void main() {
         ),
       ).captured.single;
       expect(params, {
-        "userId": "<USER_ID>",
+        "tokenId": "<TOKEN_ID>",
         "secret": "<SECRET>",
       });
       expect(response, isA<models.Session>());

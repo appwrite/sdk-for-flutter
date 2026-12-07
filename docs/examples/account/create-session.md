@@ -9,7 +9,7 @@ Client client = Client()
 Account account = Account(client);
 
 models.Session result = await account.createSession(
-    userId: '<USER_ID>',
+    tokenId: '<TOKEN_ID>',
     secret: '<SECRET>',
 );
 ```
