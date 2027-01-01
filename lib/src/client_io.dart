@@ -59,7 +59,7 @@ class ClientIO extends ClientBase with ClientMixin {
       'x-sdk-name': 'Flutter',
       'x-sdk-platform': 'client',
       'x-sdk-language': 'flutter',
-      'x-sdk-version': '29.0.0',
+      'x-sdk-version': '29.0.1',
       'X-Appwrite-Response-Format': '2.7.2',
     };
 
@@ -527,43 +527,41 @@ class ClientIO extends ClientBase with ClientMixin {
 
   @override
   Future webAuth(Uri url, {String? callbackUrlScheme}) async {
-    if (!_loopbackCallback) {
-      return _saveSession(
-        await _authenticate(
-          url,
-          "appwrite-callback-${config['project']!}",
-        ),
-      );
-    }
-
-    final callback = callbackUrlScheme ?? await _loopbackUrl();
-    final exchange = url.path.contains(_sessionOAuth2Path);
-    final result = await _authenticate(
-      url.replace(
-        path: exchange
-            ? url.path.replaceFirst(_sessionOAuth2Path, _tokenOAuth2Path)
-            : url.path,
-        queryParameters: {
-          ...url.queryParametersAll,
-          'success': [callback],
-          'failure': [callback],
-        },
+    final callback =
+        callbackUrlScheme ??
+        (_loopbackCallback
+            ? await _loopbackUrl()
+            : "appwrite-callback-${config['project']!}://");
+    // Both flows sign in through a token, so a custom success URL works on every platform
+    final result = Uri.parse(
+      await FlutterWebAuth2.authenticate(
+        url: url
+            .replace(
+              path: url.path.replaceFirst(_sessionOAuth2Path, _tokenOAuth2Path),
+              queryParameters: {
+                ...url.queryParametersAll,
+                'success': [callback],
+                'failure': [callback],
+              },
+            )
+            .toString(),
+        callbackUrlScheme: _loopbackCallback
+            ? callback
+            : callback.split(':').first,
+        options: const FlutterWebAuth2Options(useWebview: false),
       ),
-      callback,
     );
-    if (!exchange) {
-      return _saveSession(result);
-    }
 
-    final userId = result.queryParameters['userId'];
+    final tokenId = result.queryParameters['tokenId'];
     final secret = result.queryParameters['secret'];
-    if (userId == null || secret == null) {
+    if (tokenId == null || secret == null) {
       _throwCallbackError(result);
     }
     await call(
       HttpMethod.post,
       path: _tokenSessionPath,
-      params: {'userId': userId, 'secret': secret},
+      headers: {'X-Appwrite-Project': config['project'] ?? ''},
+      params: {'tokenId': tokenId, 'secret': secret},
     );
   }
 
@@ -576,31 +574,6 @@ class ClientIO extends ClientBase with ClientMixin {
     final port = socket.port;
     await socket.close();
     return 'http://localhost:$port/';
-  }
-
-  Future<Uri> _authenticate(Uri url, String callbackUrlScheme) async {
-    return Uri.parse(
-      await FlutterWebAuth2.authenticate(
-        url: url.toString(),
-        callbackUrlScheme: callbackUrlScheme,
-        options: const FlutterWebAuth2Options(useWebview: false),
-      ),
-    );
-  }
-
-  Future<void> _saveSession(Uri url) async {
-    final key = url.queryParameters['key'];
-    final secret = url.queryParameters['secret'];
-    if (key == null || secret == null) {
-      _throwCallbackError(url);
-    }
-    Cookie cookie = Cookie(key, secret);
-    cookie.domain = Uri.parse(_endPoint).host;
-    cookie.httpOnly = true;
-    cookie.path = '/';
-    List<Cookie> cookies = [cookie];
-    await _ready();
-    await _cookieJar.saveFromResponse(Uri.parse(_endPoint), cookies);
   }
 
   Never _throwCallbackError(Uri url) {
@@ -628,7 +601,7 @@ class ClientIO extends ClientBase with ClientMixin {
       throw AppwriteException(error);
     }
     throw AppwriteException(
-      "Invalid OAuth2 Response. Key and Secret not available.",
+      "Invalid OAuth2 Response. Token ID and Secret not available.",
       500,
     );
   }
