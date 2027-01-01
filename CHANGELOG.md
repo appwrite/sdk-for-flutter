@@ -5,6 +5,7 @@
 * Fixed: `createOAuth2Session` and `createOAuth2Token` now sign in through an OAuth2 token on every platform, so a custom `success` URL works and `createOAuth2Token` creates the session instead of throwing
 * Fixed: OAuth2 sign-in on Windows and Linux now creates the session in the configured project
 * Fixed: `createOAuth2Session` and `createOAuth2Token` send the environment set on the client, so users sign in to that environment instead of the parent project
+* Updated: a failed OAuth2 sign-in returns to the app and throws, so a custom `failure` URL is no longer opened
 
 ## 29.0.0
 
