@@ -13,6 +13,13 @@
     <!-- Foreground mode (Push.setForeground) is opt-in: an app that enables it declares
          FOREGROUND_SERVICE and FOREGROUND_SERVICE_REMOTE_MESSAGING itself. -->
 
+    <!-- Lets WebAuthComponent find the browser and check it supports Auth Tab on Android 11+ -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
+
     <application>
         <activity
             android:name="io.appwrite.flutter.services.PushOpenActivity"

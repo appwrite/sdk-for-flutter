@@ -1951,6 +1951,9 @@ class Account extends Service {
       if (state != null) 'state': state,
       'project': client.config['project'],
     };
+    if ((client.config['environment'] ?? '').isNotEmpty) {
+      params['environment'] = client.config['environment'];
+    }
 
     final List query = [];
 
@@ -2421,6 +2424,9 @@ class Account extends Service {
       if (state != null) 'state': state,
       'project': client.config['project'],
     };
+    if ((client.config['environment'] ?? '').isNotEmpty) {
+      params['environment'] = client.config['environment'];
+    }
 
     final List query = [];
 

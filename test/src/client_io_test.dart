@@ -18,6 +18,9 @@ void main() {
   late ClientIO client;
   late List<Map<String, dynamic>> authentications;
   late List<String> requests;
+  late List<String?> projects;
+  late List<String> sent;
+  late List<String?> authorizations;
   late String Function(Uri url, String callback) respond;
 
   setUp(() async {
@@ -41,8 +44,16 @@ void main() {
     );
 
     requests = [];
+    projects = [];
+    sent = [];
+    authorizations = [];
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
+      projects.add(request.headers.value('x-appwrite-project'));
+      authorizations.add(request.headers.value('authorization'));
+      sent.addAll(
+        request.cookies.map((cookie) => '${cookie.name}=${cookie.value}'),
+      );
       requests.add(
         '${request.method} ${request.uri.path} ${await utf8.decoder.bind(request).join()}',
       );
@@ -80,7 +91,10 @@ void main() {
     String query,
   ) => (url, callback) {
     final target = Uri.parse(url.queryParameters[outcome]!);
-    if (target.origin != Uri.parse(callback).origin) {
+    final returns = target.isScheme('http')
+        ? target.origin == Uri.parse(callback).origin
+        : target.scheme == callback;
+    if (!returns) {
       throw PlatformException(code: 'CANCELED');
     }
     return '$target?$query';
@@ -106,7 +120,7 @@ void main() {
       setUp(() => debugDefaultTargetPlatformOverride = platform);
 
       test('signs in through a loopback token callback', () async {
-        respond = redirect('success', 'userId=user&secret=token');
+        respond = redirect('success', 'tokenId=token-id&secret=token');
 
         await client.webAuth(authorization());
 
@@ -119,13 +133,14 @@ void main() {
         expect(url.queryParameters['success'], callback);
         expect(url.queryParameters['failure'], callback);
         expect(requests, [
-          'POST /v1/account/sessions/token {"userId":"user","secret":"token"}',
+          'POST /v1/account/sessions/token {"tokenId":"token-id","secret":"token"}',
         ]);
+        expect(projects, ['project']);
         expect(await cookies(), ['a_session_project=session']);
       });
 
       test('routes the failure URL it is given through the callback', () async {
-        respond = redirect('success', 'userId=user&secret=token');
+        respond = redirect('success', 'tokenId=token-id&secret=token');
 
         await client.webAuth(
           authorization().replace(
@@ -195,19 +210,91 @@ void main() {
     });
   }
 
-  test('webAuth on android saves the session from the app callback', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    respond = (url, callback) =>
-        '$callback://?key=a_session_project&secret=session';
+  for (final platform in [
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+    TargetPlatform.macOS,
+  ]) {
+    group('webAuth on ${platform.name}', () {
+      setUp(() => debugDefaultTargetPlatformOverride = platform);
 
-    await client.webAuth(authorization());
+      test('signs in through a token on the app callback', () async {
+        respond = redirect('success', 'tokenId=token-id&secret=token');
 
-    expect(
-      authentications.single['callbackUrlScheme'],
-      'appwrite-callback-project',
-    );
-    expect(authentications.single['url'], authorization().toString());
-    expect(requests, isEmpty);
-    expect(await cookies(), ['a_session_project=session']);
-  });
+        // A session is already stored, such as an anonymous one
+        await client.call(HttpMethod.get, path: '/ping');
+        await client.cookieJar.saveFromResponse(
+          Uri.parse('http://127.0.0.1:${server.port}'),
+          [Cookie('a_session_project', 'anonymous')],
+        );
+        client.setBearer('bearer');
+        requests.clear();
+        projects.clear();
+        authorizations.clear();
+
+        await client.webAuth(authorization());
+
+        expect(sent, isEmpty);
+        expect(authorizations, [null]);
+
+        expect(
+          authentications.single['callbackUrlScheme'],
+          'appwrite-callback-project',
+        );
+        final url = Uri.parse(authentications.single['url'] as String);
+        expect(url.path, '/v1/account/tokens/oauth2/github');
+        expect(url.queryParametersAll['scopes[]'], ['user', 'repo']);
+        expect(
+          url.queryParameters['success'],
+          'appwrite-callback-project://',
+        );
+        expect(
+          url.queryParameters['failure'],
+          'appwrite-callback-project://',
+        );
+        expect(requests, [
+          'POST /v1/account/sessions/token {"tokenId":"token-id","secret":"token"}',
+        ]);
+        expect(projects, ['project']);
+        expect(await cookies(), ['a_session_project=session']);
+      });
+
+      test('returns a token to the success URL it is given', () async {
+        respond = redirect('success', 'tokenId=token-id&secret=token');
+
+        await client.webAuth(
+          Uri.parse(
+            'http://127.0.0.1:${server.port}/v1/account/tokens/oauth2/github?success=myapp%3A%2F%2Fauth&project=project',
+          ),
+          callbackUrlScheme: 'myapp://auth',
+        );
+
+        expect(authentications.single['callbackUrlScheme'], 'myapp');
+        final url = Uri.parse(authentications.single['url'] as String);
+        expect(url.path, '/v1/account/tokens/oauth2/github');
+        expect(url.queryParameters['success'], 'myapp://auth');
+        expect(url.queryParameters['failure'], 'myapp://auth');
+        expect(requests, [
+          'POST /v1/account/sessions/token {"tokenId":"token-id","secret":"token"}',
+        ]);
+      });
+
+      test('throws the error the callback carries', () async {
+        respond = redirect(
+          'failure',
+          'error=${Uri.encodeComponent('{"message":"Denied","code":401,"type":"user_oauth2_unauthorized"}')}',
+        );
+
+        await expectLater(
+          client.webAuth(authorization()),
+          throwsA(
+            isA<AppwriteException>()
+                .having((error) => error.message, 'message', 'Denied')
+                .having((error) => error.code, 'code', 401),
+          ),
+        );
+        expect(requests, isEmpty);
+      });
+    });
+  }
 }
