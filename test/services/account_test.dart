@@ -2515,6 +2515,26 @@ void main() {
       expect(response, isA<models.Session>());
     });
 
+    test('test method createSSOSession()', () async {
+      final data = '';
+
+      when(client.webAuth(argThat(isNotNull))).thenAnswer((_) async => 'done');
+
+      final response = await account.createSSOSession(
+        providerId: "<PROVIDER_ID>",
+        success: "https://example.com",
+        failure: "https://example.com",
+        state: "<STATE>",
+      );
+      final Uri url = verify(client.webAuth(captureAny)).captured.single;
+      expect(Uri.decodeFull(url.path), "/v1/account/sessions/sso");
+      expect(url.queryParameters["providerId"], "<PROVIDER_ID>");
+      expect(url.queryParameters["success"], "https://example.com");
+      expect(url.queryParameters["failure"], "https://example.com");
+      expect(url.queryParameters["state"], "<STATE>");
+      expect(response, equals('done'));
+    });
+
     test('test method createSession()', () async {
       final Map<String, dynamic> data = {
         '\$id': "5e5ea5c16897e",
@@ -3111,6 +3131,26 @@ void main() {
       expect(response, isA<models.Token>());
     });
 
+    test('test method createSSOToken()', () async {
+      final data = '';
+
+      when(client.webAuth(argThat(isNotNull))).thenAnswer((_) async => 'done');
+
+      final response = await account.createSSOToken(
+        providerId: "<PROVIDER_ID>",
+        success: "https://example.com",
+        failure: "https://example.com",
+        state: "<STATE>",
+      );
+      final Uri url = verify(client.webAuth(captureAny)).captured.single;
+      expect(Uri.decodeFull(url.path), "/v1/account/tokens/sso");
+      expect(url.queryParameters["providerId"], "<PROVIDER_ID>");
+      expect(url.queryParameters["success"], "https://example.com");
+      expect(url.queryParameters["failure"], "https://example.com");
+      expect(url.queryParameters["state"], "<STATE>");
+      expect(response, equals('done'));
+    });
+
     test('test method createEmailVerification()', () async {
       final Map<String, dynamic> data = {
         '\$id': "bb8ea5c16897e",
@@ -3417,6 +3457,40 @@ void main() {
         "secret": "<SECRET>",
       });
       expect(response, isA<models.Token>());
+    });
+
+    test('test method listSSOProviders()', () async {
+      final Map<String, dynamic> data = {
+        'total': 5,
+        'providers': [],
+      };
+
+      when(
+        client.call(
+          HttpMethod.get,
+          path: anyNamed('path'),
+          headers: anyNamed('headers'),
+          params: anyNamed('params'),
+          responseType: anyNamed('responseType'),
+        ),
+      ).thenAnswer((_) async => Response(data: data));
+
+      final response = await account.listSSOProviders(
+        email: "email@example.com",
+      );
+      final Map<String, dynamic> params = verify(
+        client.call(
+          HttpMethod.get,
+          path: "/account/sessions/sso/providers",
+          headers: anyNamed('headers'),
+          params: captureAnyNamed('params'),
+          responseType: anyNamed('responseType'),
+        ),
+      ).captured.single;
+      expect(params, {
+        "email": "email@example.com",
+      });
+      expect(response, isA<models.SsoSignInProviderList>());
     });
   });
 }
