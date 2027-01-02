@@ -632,6 +632,7 @@ class ClientIO extends ClientBase with ClientMixin {
         request.headers
           ..remove('X-Appwrite-Session')
           ..remove('X-Appwrite-JWT')
+          ..remove('Authorization')
           ..remove('Cookie');
       } else {
         request = await _interceptRequest(request);
