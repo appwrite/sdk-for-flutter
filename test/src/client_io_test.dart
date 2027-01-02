@@ -20,6 +20,7 @@ void main() {
   late List<String> requests;
   late List<String?> projects;
   late List<String> sent;
+  late List<String?> authorizations;
   late String Function(Uri url, String callback) respond;
 
   setUp(() async {
@@ -45,9 +46,11 @@ void main() {
     requests = [];
     projects = [];
     sent = [];
+    authorizations = [];
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
       projects.add(request.headers.value('x-appwrite-project'));
+      authorizations.add(request.headers.value('authorization'));
       sent.addAll(
         request.cookies.map((cookie) => '${cookie.name}=${cookie.value}'),
       );
@@ -224,12 +227,15 @@ void main() {
           Uri.parse('http://127.0.0.1:${server.port}'),
           [Cookie('a_session_project', 'anonymous')],
         );
+        client.setBearer('bearer');
         requests.clear();
         projects.clear();
+        authorizations.clear();
 
         await client.webAuth(authorization());
 
         expect(sent, isEmpty);
+        expect(authorizations, [null]);
 
         expect(
           authentications.single['callbackUrlScheme'],
