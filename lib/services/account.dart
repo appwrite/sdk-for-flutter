@@ -2017,6 +2017,56 @@ class Account extends Service {
     return models.Session.fromMap(res.data);
   }
 
+  /// Sign in through one of a team's identity providers, as listed by
+  /// `listSSOProviders` for the user's email. The user is redirected to the
+  /// identity provider and back to the success or failure URL, as with an OAuth2
+  /// session, and joins the team with the identity provider's roles. In the
+  /// Console the team is an organization.
+  Future createSSOSession({
+    required String providerId,
+    String? success,
+    String? failure,
+    String? state,
+  }) async {
+    final String apiPath = '/account/sessions/sso';
+
+    final Map<String, dynamic> params = {
+      'providerId': providerId,
+      if (success != null) 'success': success,
+      if (failure != null) 'failure': failure,
+      if (state != null) 'state': state,
+      'project': client.config['project'],
+    };
+    if ((client.config['environment'] ?? '').isNotEmpty) {
+      params['environment'] = client.config['environment'];
+    }
+
+    final List query = [];
+
+    params.forEach((key, value) {
+      if (value is List) {
+        for (var item in value) {
+          query.add(
+            '${Uri.encodeComponent('$key[]')}=${Uri.encodeComponent(item)}',
+          );
+        }
+      } else if (value != null) {
+        query.add('${Uri.encodeComponent(key)}=${Uri.encodeComponent(value)}');
+      }
+    });
+
+    final Uri endpoint = Uri.parse(client.endPoint);
+    final Uri url = Uri(
+      scheme: endpoint.scheme,
+      host: endpoint.host,
+      port: endpoint.port,
+      path: endpoint.path + apiPath,
+      query: query.join('&'),
+    );
+
+    return client.webAuth(url, callbackUrlScheme: success);
+  }
+
   /// Use this endpoint to create a session from token. Provide the **tokenId**
   /// and **secret** parameters from authentication flows initiated by token
   /// creation: the token's `$id` from email and phone token creation, or the
@@ -2558,6 +2608,58 @@ class Account extends Service {
     return models.Token.fromMap(res.data);
   }
 
+  /// Sign in through one of a team's identity providers, as listed by
+  /// `listSSOProviders` for the user's email, from an app that keeps the session
+  /// itself, such as one rendered on a server. The user is redirected to the
+  /// identity provider and back to the success URL with the `tokenId` and
+  /// `secret` query parameters, which you pass to `createSession` to get the
+  /// session, as with an OAuth2 token. The user joins the team with the identity
+  /// provider's roles. In the Console the team is an organization.
+  Future createSSOToken({
+    required String providerId,
+    String? success,
+    String? failure,
+    String? state,
+  }) async {
+    final String apiPath = '/account/tokens/sso';
+
+    final Map<String, dynamic> params = {
+      'providerId': providerId,
+      if (success != null) 'success': success,
+      if (failure != null) 'failure': failure,
+      if (state != null) 'state': state,
+      'project': client.config['project'],
+    };
+    if ((client.config['environment'] ?? '').isNotEmpty) {
+      params['environment'] = client.config['environment'];
+    }
+
+    final List query = [];
+
+    params.forEach((key, value) {
+      if (value is List) {
+        for (var item in value) {
+          query.add(
+            '${Uri.encodeComponent('$key[]')}=${Uri.encodeComponent(item)}',
+          );
+        }
+      } else if (value != null) {
+        query.add('${Uri.encodeComponent(key)}=${Uri.encodeComponent(value)}');
+      }
+    });
+
+    final Uri endpoint = Uri.parse(client.endPoint);
+    final Uri url = Uri(
+      scheme: endpoint.scheme,
+      host: endpoint.host,
+      port: endpoint.port,
+      path: endpoint.path + apiPath,
+      query: query.join('&'),
+    );
+
+    return client.webAuth(url, callbackUrlScheme: success);
+  }
+
   /// Use this endpoint to send a verification message to your user email address
   /// to confirm they are the valid owners of that address. Both the **userId**
   /// and **secret** arguments will be passed as query parameters to the URL you
@@ -2833,5 +2935,33 @@ class Account extends Service {
     );
 
     return models.Token.fromMap(res.data);
+  }
+
+  /// List the identity providers the user can sign in through, from their email:
+  /// the enabled identity providers of the team that verified the email's
+  /// domain. Pass the chosen identity provider's ID to `createSSOToken`, or to
+  /// `createSSOSession` in an app that runs in the browser.
+  Future<models.SsoSignInProviderList> listSSOProviders({
+    required String email,
+  }) async {
+    final String apiPath = '/account/sessions/sso/providers';
+
+    final Map<String, dynamic> apiParams = {
+      'email': email,
+    };
+
+    final Map<String, String> apiHeaders = {
+      'X-Appwrite-Project': client.config['project'] ?? '',
+      'accept': 'application/json',
+    };
+
+    final res = await client.call(
+      HttpMethod.get,
+      path: apiPath,
+      params: apiParams,
+      headers: apiHeaders,
+    );
+
+    return models.SsoSignInProviderList.fromMap(res.data);
   }
 }

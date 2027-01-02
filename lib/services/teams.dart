@@ -770,4 +770,47 @@ class Teams extends Service {
 
     return models.Preferences.fromMap(res.data);
   }
+
+  /// Require single sign-on for a team, or stop requiring it. While required,
+  /// members with an email on the team's verified domains can reach the team
+  /// only on a session from single sign-on. Owners are never required: they can
+  /// always sign in with any method, so a broken identity provider cannot lock
+  /// the team out. Requiring it needs a verified domain and an enabled identity
+  /// provider.
+  Future<models.Team> updateSSORequired({
+    required String teamId,
+    required bool xrequired,
+    int? duration,
+  }) async {
+    if (teamId.isEmpty) {
+      throw AppwriteException(
+        'Missing required parameter: "teamId"',
+      );
+    }
+
+    final String apiPath = '/teams/{teamId}/sso/required'.replaceAll(
+      '{teamId}',
+      _encodePath(teamId),
+    );
+
+    final Map<String, dynamic> apiParams = {
+      'required': xrequired,
+      if (duration != null) 'duration': duration,
+    };
+
+    final Map<String, String> apiHeaders = {
+      'X-Appwrite-Project': client.config['project'] ?? '',
+      'content-type': 'application/json',
+      'accept': 'application/json',
+    };
+
+    final res = await client.call(
+      HttpMethod.patch,
+      path: apiPath,
+      params: apiParams,
+      headers: apiHeaders,
+    );
+
+    return models.Team.fromMap(res.data);
+  }
 }

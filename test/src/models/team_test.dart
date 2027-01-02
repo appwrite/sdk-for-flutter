@@ -11,6 +11,8 @@ void main() {
         name: "VIP",
         total: 7,
         prefs: Preferences(data: {}),
+        ssoRequired: true,
+        ssoDuration: 86400,
       );
 
       final map = model.toMap();
@@ -21,6 +23,8 @@ void main() {
       expect(result.$updatedAt, "2020-10-15T06:38:00.000+00:00");
       expect(result.name, "VIP");
       expect(result.total, 7);
+      expect(result.ssoRequired, true);
+      expect(result.ssoDuration, 86400);
     });
   });
 }

@@ -137,6 +137,15 @@ void main() {
         ]);
         expect(projects, ['project']);
         expect(await cookies(), ['a_session_project=session']);
+
+        await client.webAuth(
+          authorization().replace(path: '/v1/account/sessions/sso'),
+        );
+
+        expect(
+          Uri.parse(authentications.last['url'] as String).path,
+          '/v1/account/tokens/sso',
+        );
       });
 
       test('routes the failure URL it is given through the callback', () async {

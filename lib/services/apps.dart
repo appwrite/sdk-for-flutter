@@ -849,4 +849,41 @@ class Apps extends Service {
 
     return res.data;
   }
+
+  /// Get the installation and authorized-user history of an application you
+  /// manage. Totals are the latest counts; each period carries the count at its
+  /// end, and a period with no new sample repeats the one before it.
+  Future<models.UsageApp> getUsage({
+    required String appId,
+    enums.UsageRange? range,
+  }) async {
+    if (appId.isEmpty) {
+      throw AppwriteException(
+        'Missing required parameter: "appId"',
+      );
+    }
+
+    final String apiPath = '/apps/{appId}/usage'.replaceAll(
+      '{appId}',
+      _encodePath(appId),
+    );
+
+    final Map<String, dynamic> apiParams = {
+      if (range != null) 'range': range?.value,
+    };
+
+    final Map<String, String> apiHeaders = {
+      'X-Appwrite-Project': client.config['project'] ?? '',
+      'accept': 'application/json',
+    };
+
+    final res = await client.call(
+      HttpMethod.get,
+      path: apiPath,
+      params: apiParams,
+      headers: apiHeaders,
+    );
+
+    return models.UsageApp.fromMap(res.data);
+  }
 }

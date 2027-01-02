@@ -119,6 +119,8 @@ void main() {
         'name': "VIP",
         'total': 7,
         'prefs': <String, dynamic>{},
+        'ssoRequired': true,
+        'ssoDuration': 86400,
       };
 
       when(
@@ -161,6 +163,8 @@ void main() {
         'name': "VIP",
         'total': 7,
         'prefs': <String, dynamic>{},
+        'ssoRequired': true,
+        'ssoDuration': 86400,
       };
 
       when(
@@ -197,6 +201,8 @@ void main() {
         'name': "VIP",
         'total': 7,
         'prefs': <String, dynamic>{},
+        'ssoRequired': true,
+        'ssoDuration': 86400,
       };
 
       when(
@@ -782,6 +788,49 @@ void main() {
         "prefs": isA<Map>(),
       });
       expect(response, isA<models.Preferences>());
+    });
+
+    test('test method updateSSORequired()', () async {
+      final Map<String, dynamic> data = {
+        '\$id': "5e5ea5c16897e",
+        '\$createdAt': "2020-10-15T06:38:00.000+00:00",
+        '\$updatedAt': "2020-10-15T06:38:00.000+00:00",
+        'name': "VIP",
+        'total': 7,
+        'prefs': <String, dynamic>{},
+        'ssoRequired': true,
+        'ssoDuration': 86400,
+      };
+
+      when(
+        client.call(
+          HttpMethod.patch,
+          path: anyNamed('path'),
+          headers: anyNamed('headers'),
+          params: anyNamed('params'),
+          responseType: anyNamed('responseType'),
+        ),
+      ).thenAnswer((_) async => Response(data: data));
+
+      final response = await teams.updateSSORequired(
+        teamId: "<TEAM_ID>",
+        xrequired: false,
+        duration: 1,
+      );
+      final Map<String, dynamic> params = verify(
+        client.call(
+          HttpMethod.patch,
+          path: "/teams/%3CTEAM_ID%3E/sso/required",
+          headers: anyNamed('headers'),
+          params: captureAnyNamed('params'),
+          responseType: anyNamed('responseType'),
+        ),
+      ).captured.single;
+      expect(params, {
+        "required": false,
+        "duration": 1,
+      });
+      expect(response, isA<models.Team>());
     });
   });
 }
