@@ -1,5 +1,9 @@
 # Change Log
 
+## 29.1.1
+
+* Fixed: a sign-in returns only after its session is saved, so closing the app right after it no longer loses the session on mobile and desktop
+
 ## 29.1.0
 
 * Added: `account.listSSOProviders` lists the single sign-on providers for a user's email

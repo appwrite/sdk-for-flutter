@@ -30,10 +30,10 @@ class CookieManager extends Interceptor {
   }
 
   @override
-  FutureOr<http.Response> onResponse(http.Response response) {
-    _saveCookies(response).then((_) => response).catchError((e, stackTrace) {
-      return response;
-    });
+  FutureOr<http.Response> onResponse(http.Response response) async {
+    try {
+      await _saveCookies(response);
+    } catch (_) {}
     return response;
   }
 
