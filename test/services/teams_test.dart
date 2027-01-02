@@ -119,6 +119,8 @@ void main() {
         'name': "VIP",
         'total': 7,
         'prefs': <String, dynamic>{},
+        'ssoRequired': true,
+        'ssoDuration': 86400,
       };
 
       when(
@@ -161,6 +163,8 @@ void main() {
         'name': "VIP",
         'total': 7,
         'prefs': <String, dynamic>{},
+        'ssoRequired': true,
+        'ssoDuration': 86400,
       };
 
       when(
@@ -197,6 +201,8 @@ void main() {
         'name': "VIP",
         'total': 7,
         'prefs': <String, dynamic>{},
+        'ssoRequired': true,
+        'ssoDuration': 86400,
       };
 
       when(
