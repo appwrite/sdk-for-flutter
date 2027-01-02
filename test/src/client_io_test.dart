@@ -19,6 +19,7 @@ void main() {
   late List<Map<String, dynamic>> authentications;
   late List<String> requests;
   late List<String?> projects;
+  late List<String> sent;
   late String Function(Uri url, String callback) respond;
 
   setUp(() async {
@@ -43,9 +44,13 @@ void main() {
 
     requests = [];
     projects = [];
+    sent = [];
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
       projects.add(request.headers.value('x-appwrite-project'));
+      sent.addAll(
+        request.cookies.map((cookie) => '${cookie.name}=${cookie.value}'),
+      );
       requests.add(
         '${request.method} ${request.uri.path} ${await utf8.decoder.bind(request).join()}',
       );
@@ -213,7 +218,18 @@ void main() {
       test('signs in through a token on the app callback', () async {
         respond = redirect('success', 'tokenId=token-id&secret=token');
 
+        // A session is already stored, such as an anonymous one
+        await client.call(HttpMethod.get, path: '/ping');
+        await client.cookieJar.saveFromResponse(
+          Uri.parse('http://127.0.0.1:${server.port}'),
+          [Cookie('a_session_project', 'anonymous')],
+        );
+        requests.clear();
+        projects.clear();
+
         await client.webAuth(authorization());
+
+        expect(sent, isEmpty);
 
         expect(
           authentications.single['callbackUrlScheme'],

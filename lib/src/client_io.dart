@@ -562,6 +562,8 @@ class ClientIO extends ClientBase with ClientMixin {
       path: _tokenSessionPath,
       headers: {'X-Appwrite-Project': config['project'] ?? ''},
       params: {'tokenId': tokenId, 'secret': secret},
+      // The server refuses to create a session while one is active; the new one replaces it
+      signedOut: true,
     );
   }
 
@@ -613,6 +615,7 @@ class ClientIO extends ClientBase with ClientMixin {
     Map<String, String> headers = const {},
     Map<String, dynamic> params = const {},
     ResponseType? responseType,
+    bool signedOut = false,
   }) async {
     await _ready();
 
@@ -625,7 +628,9 @@ class ClientIO extends ClientBase with ClientMixin {
     );
 
     try {
-      request = await _interceptRequest(request);
+      if (!signedOut) {
+        request = await _interceptRequest(request);
+      }
       final streamedResponse = await _httpClient.send(request);
       res = await toResponse(streamedResponse);
       res = await _interceptResponse(res);
