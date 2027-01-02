@@ -628,7 +628,12 @@ class ClientIO extends ClientBase with ClientMixin {
     );
 
     try {
-      if (!signedOut) {
+      if (signedOut) {
+        request.headers
+          ..remove('X-Appwrite-Session')
+          ..remove('X-Appwrite-JWT')
+          ..remove('Cookie');
+      } else {
         request = await _interceptRequest(request);
       }
       final streamedResponse = await _httpClient.send(request);
